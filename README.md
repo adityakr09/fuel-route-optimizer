@@ -1,8 +1,23 @@
-# Fuel Route Optimizer API
+<p align="center">
+  <img src="banner.svg" alt="Fuel Route Optimizer" width="900"/>
+</p>
 
-A Django REST API that finds the most cost-effective fuel stops for any USA road trip.
+<p align="center">
+  <img src="https://img.shields.io/badge/Django-6.0-092E20?style=for-the-badge&logo=django&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Django_REST-3.15-2ecc71?style=for-the-badge&logo=django&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Routing-OSRM-27ae60?style=for-the-badge&logo=openstreetmap&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Stations-6626-1abc9c?style=for-the-badge&logo=gasstation&logoColor=white"/>
+</p>
 
-## Setup
+<p align="center">
+  <b>A Django REST API that finds the most cost-effective fuel stops for any USA road trip.</b><br/>
+  Real fuel price data · Single routing API call · Greedy optimization algorithm
+</p>
+
+---
+
+## 🚀 Quick Start
 
 ```bash
 pip install -r requirements.txt
@@ -10,17 +25,20 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-### Optional: OpenRouteService (better routing)
-Get a free API key at https://openrouteservice.org/ and set:
+Then hit the API:
+
 ```bash
-export ORS_API_KEY=your_key_here
+curl -X POST http://localhost:8000/api/optimize/ \
+  -H "Content-Type: application/json" \
+  -d '{"start": "Chicago, IL", "end": "Houston, TX"}'
 ```
-Without it, the app uses the free public OSRM server (no key needed).
 
-## API Endpoints
+---
 
-### POST /api/optimize/
-Find optimal fuel stops for a trip.
+## 📡 API Endpoints
+
+### `POST /api/optimize/`
+Find optimal fuel stops for a USA road trip.
 
 **Request:**
 ```json
@@ -36,10 +54,8 @@ Find optimal fuel stops for a trip.
   "route": {
     "start": "Chicago, IL",
     "end": "Houston, TX",
-    "start_coordinates": {"lat": 41.8781, "lon": -87.6298},
-    "end_coordinates": {"lat": 29.7604, "lon": -95.3698},
-    "total_distance_miles": 1092.5,
-    "estimated_duration_hours": 16.2
+    "total_distance_miles": 1082.0,
+    "estimated_duration_hours": 19.6
   },
   "vehicle": {
     "range_miles": 500,
@@ -49,67 +65,107 @@ Find optimal fuel stops for a trip.
   "fuel_stops": [
     {
       "stop_number": 1,
-      "name": "LOVES TRAVEL STOP #450",
-      "address": "I-40, EXIT 280",
-      "city": "West Memphis",
-      "state": "AR",
-      "lat": 35.1465,
-      "lon": -90.1845,
-      "price_per_gallon": 3.325,
-      "gallons_added": 38.5,
-      "cost_at_stop": 127.98,
-      "mile_marker": 384.2
+      "name": "HUCKS FOOD & FUEL #379",
+      "address": "I-57, EXIT 53",
+      "city": "Marion",
+      "state": "IL",
+      "lat": 40.349457,
+      "lon": -88.986137,
+      "price_per_gallon": 2.929,
+      "gallons_added": 13.41,
+      "cost_at_stop": 39.28,
+      "mile_marker": 134.1
     }
   ],
   "summary": {
-    "total_stops": 2,
-    "total_gallons_used": 109.3,
-    "total_fuel_cost_usd": 356.20,
-    "average_price_per_gallon": 3.259
+    "total_stops": 3,
+    "total_gallons_used": 108.2,
+    "total_fuel_cost_usd": 232.39,
+    "average_price_per_gallon": 2.148
   },
   "map_url": "https://www.google.com/maps/dir/?api=1&origin=...",
-  "response_time_seconds": 1.23
+  "response_time_seconds": 2.19
 }
 ```
 
-### GET /api/health/
-Liveness check — returns number of loaded fuel stations.
+### `GET /api/health/`
+Liveness check.
+```json
+{
+  "status": "ok",
+  "fuel_stations_loaded": 6626,
+  "vehicle_range_miles": 500.0,
+  "mpg": 10.0
+}
+```
 
-## Architecture
+---
+
+## 🧠 How It Works
 
 ```
 POST /api/optimize/
     │
-    ├── 1. Geocode start & end (built-in US city dictionary — 0 API calls)
+    ├── 1. Geocode start & end ──────── Built-in US city dict (0 API calls, instant)
     │
-    ├── 2. Get route geometry (OSRM or ORS — 1 API call)
+    ├── 2. Get route geometry ────────── OSRM public server  (1 API call)
     │
-    ├── 3. Find nearby stations (vectorized numpy search — 0 API calls)
-    │      Sample route every 25 miles, find stations within 50-mile radius
+    ├── 3. Find nearby stations ──────── Vectorized numpy search (0 API calls)
+    │       Sample route every 25 miles
+    │       Find all stations within 50-mile radius
     │
-    └── 4. Run greedy optimizer (pure Python — 0 API calls)
-           Project stations to route mile markers
-           Greedily select cheapest reachable station at each decision point
-           Fill to full tank at each stop
+    └── 4. Greedy optimizer ──────────── Pure Python (0 API calls)
+            Project stations → mile markers
+            Pick cheapest reachable station
+            Fill to full tank, repeat
 ```
 
-## Algorithm
+### Algorithm
 
-The optimizer uses a **greedy look-ahead** strategy:
+| Step | Detail |
+|------|--------|
+| 🗺️ Routing | One call to OSRM (free, no key needed) returns full route geometry |
+| 📍 Station Search | Vectorized haversine across 6,626 stations in milliseconds |
+| ⚡ Optimization | Greedy look-ahead: pick cheapest station we can reach that lets us continue |
+| ⛽ Fueling | Always fill to full tank at each stop |
 
-1. Start at mile 0 with a full 500-mile tank
-2. If remaining distance ≤ fuel level → done, no more stops needed
-3. Find all stations reachable from current position
-4. Among reachable stations, pick the **cheapest** one we can continue from
-   (i.e., from that station we can either reach the destination or another station)
-5. Drive to that station, fill up to full tank, repeat
+---
 
-This is O(n·k) where n = route length and k = nearby stations.
-Typical response time: **< 2 seconds** (most time is the single routing API call).
+## 🏗️ Project Structure
 
-## Design Decisions
+```
+fuel_optimizer/
+├── api/
+│   ├── geocoder.py      # Built-in US city → lat/lon dictionary
+│   ├── routing.py       # OSRM route fetching (1 API call)
+│   ├── fuel_data.py     # CSV loader + numpy spatial search
+│   ├── optimizer.py     # Greedy fuel-stop algorithm
+│   ├── views.py         # REST endpoints
+│   ├── urls.py
+│   └── fuel_prices.csv  # 6,626 US fuel stations with prices
+├── fuel_optimizer/
+│   ├── settings.py
+│   └── urls.py
+├── requirements.txt
+└── manage.py
+```
 
-- **Single routing API call**: all fuel-stop logic runs locally after getting the route geometry
-- **No station geocoding API**: the CSV has no coordinates, so we use a built-in city→lat/lon dictionary (6000+ cities) with state centroid fallback
-- **Greedy vs optimal**: true global optimum requires DP over all stations (expensive). Greedy with look-ahead gives near-optimal results in O(n) time
-- **50-mile search radius**: wide enough to catch stations on parallel highways
+---
+
+## ⚙️ Optional: Better Routing
+
+Get a free API key at [openrouteservice.org](https://openrouteservice.org/) for more accurate routing:
+
+```bash
+export ORS_API_KEY=your_key_here
+```
+
+Without it, the app uses the free public OSRM server — works great out of the box.
+
+---
+
+## 🧪 Running Tests
+
+```bash
+python manage.py test api
+```
