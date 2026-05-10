@@ -1,0 +1,40 @@
+<svg width="900" height="150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f2b1a;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#1a5c35;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0d3320;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="wave1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#2ecc71;stop-opacity:0.3" />
+      <stop offset="100%" style="stop-color:#27ae60;stop-opacity:0.1" />
+    </linearGradient>
+    <linearGradient id="wave2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#1abc9c;stop-opacity:0.2" />
+      <stop offset="100%" style="stop-color:#16a085;stop-opacity:0.05" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="150" fill="url(#bg)" rx="12"/>
+
+  <!-- Wave shapes -->
+  <path d="M0 90 Q150 60 300 85 Q450 110 600 75 Q750 45 900 70 L900 150 L0 150 Z" fill="url(#wave1)"/>
+  <path d="M0 110 Q200 80 400 105 Q600 130 800 95 Q860 85 900 90 L900 150 L0 150 Z" fill="url(#wave2)"/>
+
+  <!-- Fuel pump icon -->
+  <text x="48" y="88" font-size="48" text-anchor="middle" font-family="Arial">⛽</text>
+
+  <!-- Title -->
+  <text x="490" y="72" font-size="38" font-weight="bold" text-anchor="middle"
+        font-family="'Segoe UI', Arial, sans-serif" fill="#ffffff"
+        letter-spacing="1">Fuel Route Optimizer</text>
+
+  <!-- Subtitle -->
+  <text x="490" y="105" font-size="16" text-anchor="middle"
+        font-family="'Segoe UI', Arial, sans-serif" fill="#7dffb3"
+        letter-spacing="2">Optimal Fuel Stops · Real Prices · One API Call</text>
+
+  <!-- Border -->
+  <rect width="899" height="149" fill="none" stroke="#2ecc71" stroke-width="1.5" rx="12" opacity="0.4"/>
+</svg>
